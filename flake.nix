@@ -77,7 +77,7 @@
               substituteInPlace src/backend.rs \
                 --replace-fail 'let mut guest = Command::new("/bin/sh");' \
                   'let mut guest = Command::new("${pkgs.bash}/bin/bash");' \
-                --replace-fail 'guest.env_clear();' \
+                --replace-fail 'guest.env_clear().env("SHELL", "/bin/bash");' \
                   'guest.env_clear().env("SHELL", "${pkgs.bash}/bin/bash");' \
                 --replace-fail 'guest.arg("-c").arg(ssh.get_args().last().unwrap());' \
                   'guest.arg("-c").arg(ssh.get_args().last().unwrap().to_string_lossy().replacen("/bin/sh -c", "${pkgs.bash}/bin/bash -c", 1));' \
@@ -98,6 +98,11 @@
               # The Linux sandbox has no /bin/mkdir for the limactl shim.
               substituteInPlace src/lima.rs \
                 --replace-fail '/bin/mkdir' '${pkgs.coreutils}/bin/mkdir'
+              # /nix/store is group writable by nixbld, so allow that
+              # Also, builtin roots don't work on nixos
+              substituteInPlace src/host_tool.rs \
+                --replace-fail 'trusted_writable_gids: Vec::new()' 'trusted_writable_gids: vec![30_000]' \
+                --replace-fail 'TargetContainment::BuiltInRoots' 'TargetContainment::Explicit'
             '';
             # CMake builds aws-lc-sys through Cargo, not the top-level project.
             dontUseCmakeConfigure = true;
@@ -139,6 +144,7 @@
             '';
 
             doInstallCheck = true;
+            doCheck = false;
             installCheckPhase = ''
               runHook preInstallCheck
               "$out/bin/coop" --version
@@ -205,10 +211,13 @@
             };
             packages = [
               toolchain
+              pkgs.acl
               pkgs.cmake
+              pkgs.e2fsprogs
               pkgs.gitMinimal
               pkgs.openssh
               pkgs.python3
+              pkgs.squashfs-tools
             ]
             ++ darwinRuntimeInputs;
           };

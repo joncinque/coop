@@ -536,8 +536,8 @@ impl SetupTool {
             "/sbin",
             "/usr/local/bin",
             "/usr/local/sbin",
-            "/run/current-system/sw/bin",
             "/run/wrappers/bin",
+            "/run/current-system/sw/bin",
         ]
         .map(|dir| PathBuf::from(dir).join(name))
     }
@@ -556,8 +556,8 @@ impl SetupTool {
                 "sbin",
                 "usr/local/bin",
                 "usr/local/sbin",
-                "run/current-system/sw/bin",
                 "run/wrappers/bin",
+                "run/current-system/sw/bin",
             ]
             .map(|relative| anchor.join(relative)),
             uid,
